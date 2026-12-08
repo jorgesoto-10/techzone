@@ -73,11 +73,11 @@ public class SecurityConfig {
         .sessionManagement(s -> s.sessionCreationPolicy(
             SessionCreationPolicy.STATELESS))
 
-        .authorizeHttpRequests(a -> 
-          a
+        .authorizeHttpRequests(a -> a
             .requestMatchers(
                 "/actuator/health",
-                "/actuator/health/**")
+                "/actuator/health/**",
+                "/actuator/prometheus")
             .permitAll()
             .requestMatchers(
                 "/api/auth/cliente/login",
