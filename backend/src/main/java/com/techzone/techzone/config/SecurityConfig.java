@@ -15,9 +15,42 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
 @Configuration
 public class SecurityConfig {
+
+  @Bean
+  UserDetailsService monitoringUserDetailsService(
+      @Value("${monitoring.username}") String username,
+      @Value("${monitoring.password}") String password,
+      PasswordEncoder encoder) {
+
+    return new InMemoryUserDetailsManager(
+        User.withUsername(username)
+            .password(encoder.encode(password))
+            .roles("MONITORING")
+            .build());
+  }
+
+  @Bean
+  @Order(1)
+  SecurityFilterChain prometheusChain(HttpSecurity http)
+      throws Exception {
+
+    return http
+        .securityMatcher("/actuator/prometheus")
+        .csrf(c -> c.disable())
+        .sessionManagement(s -> s.sessionCreationPolicy(
+            SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(a -> a.anyRequest().authenticated())
+        .httpBasic(Customizer.withDefaults())
+        .build();
+  }
 
   @Bean
   PasswordEncoder passwordEncoder() {
