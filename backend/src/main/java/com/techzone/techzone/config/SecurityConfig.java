@@ -26,144 +26,120 @@ public class SecurityConfig {
 
   @Bean
   UrlBasedCorsConfigurationSource corsConfigurationSource(
-    @Value("${app.cors.origin:http://localhost:5173}")
-    String origins
-  ) {
+      @Value("${app.cors.origin:http://localhost:5173}") String origins) {
     CorsConfiguration config = new CorsConfiguration();
 
     config.setAllowedOrigins(
-      Arrays.stream(origins.split(","))
-        .map(String::trim)
-        .filter(origin -> !origin.isEmpty())
-        .toList()
-    );
+        Arrays.stream(origins.split(","))
+            .map(String::trim)
+            .filter(origin -> !origin.isEmpty())
+            .toList());
 
     config.setAllowedMethods(
-      List.of(
-        "GET",
-        "POST",
-        "PUT",
-        "DELETE",
-        "OPTIONS"
-      )
-    );
+        List.of(
+            "GET",
+            "POST",
+            "PUT",
+            "DELETE",
+            "OPTIONS"));
 
     config.setAllowedHeaders(
-      List.of("Authorization", "Content-Type")
-    );
+        List.of("Authorization", "Content-Type"));
 
     config.setAllowCredentials(true);
     config.setMaxAge(3600L);
 
-    UrlBasedCorsConfigurationSource source =
-      new UrlBasedCorsConfigurationSource();
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
     source.registerCorsConfiguration(
-      "/**",
-      config
-    );
+        "/**",
+        config);
 
     return source;
   }
 
   @Bean
   SecurityFilterChain chain(
-    HttpSecurity http,
-    JwtAuthFilter filter,
-    UrlBasedCorsConfigurationSource corsConfigurationSource
-  ) throws Exception {
+      HttpSecurity http,
+      JwtAuthFilter filter,
+      UrlBasedCorsConfigurationSource corsConfigurationSource) throws Exception {
 
     return http
-      .csrf(c -> c.disable())
+        .csrf(c -> c.disable())
 
-      .cors(c ->
-        c.configurationSource(
-          corsConfigurationSource
-        )
-      )
+        .cors(c -> c.configurationSource(
+            corsConfigurationSource))
 
-      .sessionManagement(s ->
-        s.sessionCreationPolicy(
-          SessionCreationPolicy.STATELESS
-        )
-      )
+        .sessionManagement(s -> s.sessionCreationPolicy(
+            SessionCreationPolicy.STATELESS))
 
-      .authorizeHttpRequests(a ->
-        a
-          .requestMatchers(
-            "/api/auth/cliente/login",
-            "/api/auth/admin/login",
-            "/api/auth/login",
-            "/api/auth/registro",
-            "/swagger-ui/**",
-            "/swagger-ui.html",
-            "/v3/api-docs/**",
-            "/error"
-          )
-          .permitAll()
+        .authorizeHttpRequests(a -> 
+          a
+            .requestMatchers(
+                "/actuator/health",
+                "/actuator/health/**")
+            .permitAll()
+            .requestMatchers(
+                "/api/auth/cliente/login",
+                "/api/auth/admin/login",
+                "/api/auth/login",
+                "/api/auth/registro",
+                "/swagger-ui/**",
+                "/swagger-ui.html",
+                "/v3/api-docs/**",
+                "/error")
+            .permitAll()
 
-          // Negociación y transportes de SockJS.
-          // El JWT y el rol se validan en STOMP.
-          .requestMatchers(
-            "/api/ws",
-            "/api/ws/**"
-          )
-          .permitAll()
+            // Negociación y transportes de SockJS.
+            // El JWT y el rol se validan en STOMP.
+            .requestMatchers(
+                "/api/ws",
+                "/api/ws/**")
+            .permitAll()
 
-          .requestMatchers(
-            HttpMethod.GET,
-            "/api/productos/**",
-            "/api/categorias/**",
-            "/api/marcas/**"
-          )
-          .permitAll()
+            .requestMatchers(
+                HttpMethod.GET,
+                "/api/productos/**",
+                "/api/categorias/**",
+                "/api/marcas/**")
+            .permitAll()
 
-          .requestMatchers("/api/admin/**")
-          .hasRole("ADMIN")
+            .requestMatchers("/api/admin/**")
+            .hasRole("ADMIN")
 
-          .requestMatchers("/api/ventas/**")
-          .hasRole("CLIENTE")
+            .requestMatchers("/api/ventas/**")
+            .hasRole("CLIENTE")
 
-          .anyRequest()
-          .authenticated()
-      )
+            .anyRequest()
+            .authenticated())
 
-      .exceptionHandling(e ->
-        e
-          .authenticationEntryPoint(
-            (request, response, exception) -> {
-              response.setStatus(401);
+        .exceptionHandling(e -> e
+            .authenticationEntryPoint(
+                (request, response, exception) -> {
+                  response.setStatus(401);
 
-              response.setContentType(
-                "application/json;charset=UTF-8"
-              );
+                  response.setContentType(
+                      "application/json;charset=UTF-8");
 
-              response.getWriter().write(
-                "{\"mensaje\":\"Inicia sesión para continuar\"}"
-              );
-            }
-          )
+                  response.getWriter().write(
+                      "{\"mensaje\":\"Inicia sesión para continuar\"}");
+                })
 
-          .accessDeniedHandler(
-            (request, response, exception) -> {
-              response.setStatus(403);
+            .accessDeniedHandler(
+                (request, response, exception) -> {
+                  response.setStatus(403);
 
-              response.setContentType(
-                "application/json;charset=UTF-8"
-              );
+                  response.setContentType(
+                      "application/json;charset=UTF-8");
 
-              response.getWriter().write(
-                "{\"mensaje\":\"No tienes permiso para esta operación\"}"
-              );
-            }
-          )
-      )
+                  response.getWriter().write(
+                      "{\"mensaje\":\"No tienes permiso para esta operación\"}");
+                }))
 
-      .addFilterBefore(
-        filter,
-        UsernamePasswordAuthenticationFilter.class
-      )
+        .addFilterBefore(
+            filter,
+            UsernamePasswordAuthenticationFilter.class)
 
-      .build();
+        .build();
   }
 }
